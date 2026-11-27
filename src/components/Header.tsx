@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Menu, Moon, Sun, X, ArrowRight } from 'lucide-react';
-import { FOUNDER_IMAGE, NAV_LINKS } from '../data/studioData';
+import { NAV_LINKS, STUDIO_LOGO } from '../data/studioData';
 import { SafeImage } from './SafeImage';
 
 interface HeaderProps {
@@ -22,17 +22,19 @@ export function Header({ activeSection, isDark, onToggleTheme, onNavigate }: Hea
     <>
       <header className="fixed top-0 right-0 left-0 z-50 px-4 pt-2 lg:px-12">
         <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-4 rounded-xl border border-outline-variant/30 bg-surface-lowest/85 px-4 shadow-[0_4px_24px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:px-6">
-          {/* Zone 1: Brand Wordmark */}
+          {/* Zone 1: Brand Wordmark & Official Logo */}
           <button
             type="button"
             onClick={() => handleNavClick('hero')}
-            className="group flex shrink-0 items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-accent rounded-lg"
+            className="group flex shrink-0 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-accent rounded-lg"
           >
-            <SafeImage
-              src={FOUNDER_IMAGE}
-              alt="Emmanuel Oluyemi portrait"
-              className="h-8 w-8 rounded-full object-cover ring-1 ring-outline-variant/40 transition-all group-hover:ring-primary-accent"
-            />
+            <span className="flex h-9 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#faf8f5] p-1 ring-1 ring-outline-variant/40 transition-all group-hover:ring-primary-accent">
+              <SafeImage
+                src={STUDIO_LOGO}
+                alt="Digit Studio official DS logo"
+                className="h-full w-full object-contain"
+              />
+            </span>
             <span className="font-display text-xl font-semibold tracking-tight whitespace-nowrap text-on-surface transition-colors group-hover:text-primary-accent sm:text-2xl">
               DIGIT STUDIO
             </span>
@@ -111,9 +113,18 @@ export function Header({ activeSection, isDark, onToggleTheme, onNavigate }: Hea
         >
           <div className="flex h-full w-full max-w-sm flex-col justify-between border-l border-outline-variant/30 bg-surface-lowest p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-outline-variant/20 pb-4">
-              <span className="font-display text-xl font-bold tracking-tight text-on-surface">
-                DIGIT STUDIO
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-10 items-center justify-center overflow-hidden rounded-md bg-[#faf8f5] p-1 ring-1 ring-outline-variant/40">
+                  <SafeImage
+                    src={STUDIO_LOGO}
+                    alt="Digit Studio official DS logo"
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+                <span className="font-display text-xl font-bold tracking-tight text-on-surface">
+                  DIGIT STUDIO
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}

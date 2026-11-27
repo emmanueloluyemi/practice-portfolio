@@ -20,11 +20,11 @@ import {
   CaseStudy,
   CREDENTIAL_STATS,
   FAQ_ITEMS,
-  FOUNDER_IMAGE,
   MARQUEE_ROW_1,
   MARQUEE_ROW_2,
   PROCESS_PHASES,
   SERVICES,
+  STUDIO_LOGO,
 } from './data/studioData';
 import { CaseStudyModal } from './components/CaseStudyModal';
 import { Header } from './components/Header';
@@ -54,7 +54,7 @@ export default function App() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [service, setService] = useState('web');
-  const [budget, setBudget] = useState('tier1');
+  const [budget, setBudget] = useState('Below $500');
   const [message, setMessage] = useState('');
   const [formError, setFormError] = useState('');
   const [formSubmitted, setFormSubmitted] = useState(false);
@@ -595,12 +595,22 @@ export default function App() {
 
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
               <div className="group relative lg:col-span-5">
-                <div className="aspect-[4/5] w-full overflow-hidden rounded-2xl bg-surface-base shadow-2xl">
-                  <SafeImage
-                    src={FOUNDER_IMAGE}
-                    alt="Emmanuel Oluyemi - Founder of Digit Studio"
-                    className="h-full w-full object-cover grayscale contrast-125 transition-all duration-700 group-hover:scale-105 group-hover:grayscale-0"
-                  />
+                <div className="flex aspect-[4/5] w-full flex-col justify-between overflow-hidden rounded-2xl border border-outline-variant/25 bg-[#faf8f5] p-8 shadow-2xl">
+                  <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-widest text-[#574948]">
+                    <span>DIGIT STUDIO</span>
+                    <span>MONOLITH MARK</span>
+                  </div>
+                  <div className="my-auto flex items-center justify-center py-6">
+                    <SafeImage
+                      src={STUDIO_LOGO}
+                      alt="Digit Studio official DS monogram logo"
+                      className="max-h-56 w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between border-t border-[#181515]/10 pt-4 font-mono text-[11px] uppercase tracking-wider text-[#574948]">
+                    <span>FOUNDER-LED PRACTICE</span>
+                    <span>LAGOS · GLOBAL</span>
+                  </div>
                 </div>
                 <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-outline-variant/30 bg-surface-high/95 px-3.5 py-2 shadow-lg backdrop-blur-md sm:absolute sm:-right-3 sm:-bottom-4 sm:mt-0">
                   <Clock className="h-3.5 w-3.5 text-primary-accent" aria-hidden="true" />
@@ -989,10 +999,12 @@ export default function App() {
                           onChange={(e) => setBudget(e.target.value)}
                           className="w-full rounded-lg border border-outline-variant/30 bg-surface-lowest px-3.5 py-2.5 text-[15px] text-on-surface focus:border-primary-accent focus:outline-none focus:ring-1 focus:ring-primary-accent"
                         >
-                          <option value="tier1">$1,000 – $3,000</option>
-                          <option value="tier2">$3,000 – $7,500</option>
-                          <option value="tier3">$7,500 – $15,000+</option>
-                          <option value="retainer">Monthly Retainer</option>
+                          <option value="Below $500">Below $500</option>
+                          <option value="$500 – $1,000">$500 – $1,000</option>
+                          <option value="$1,000 – $3,000">$1,000 – $3,000</option>
+                          <option value="$3,000 – $7,500">$3,000 – $7,500</option>
+                          <option value="$7,500 – $15,000+">$7,500 – $15,000+</option>
+                          <option value="Monthly Retainer">Monthly Retainer</option>
                         </select>
                       </div>
                     </div>

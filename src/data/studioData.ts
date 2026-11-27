@@ -48,7 +48,7 @@ export interface FaqItem {
   answer: string;
 }
 
-export const FOUNDER_IMAGE = '/src/assets/images/founder_portrait_1795740587385.jpg';
+export const STUDIO_LOGO = '/assets/aistudio/image_4670b5af.png';
 
 export const NAV_LINKS = [
   { id: 'hero', label: 'Home' },

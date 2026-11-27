@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { STUDIO_LOGO } from '../data/studioData';
 
 interface HeroCanvasProps {
   reducedMotion: boolean;
@@ -13,6 +14,123 @@ interface FloaterItem {
   baseZ: number;
   speed: number;
   rotSpeed: number;
+}
+
+function buildLogoTextures(img: HTMLImageElement, isDark: boolean) {
+  const width = 1024;
+  const height = Math.max(256, Math.round((img.naturalHeight / img.naturalWidth) * width));
+
+  const sourceCanvas = document.createElement('canvas');
+  sourceCanvas.width = width;
+  sourceCanvas.height = height;
+  const srcCtx = sourceCanvas.getContext('2d');
+  if (!srcCtx) return null;
+
+  srcCtx.drawImage(img, 0, 0, width, height);
+  const srcData = srcCtx.getImageData(0, 0, width, height);
+  const pixels = srcData.data;
+
+  // Sample background color from top-left corner
+  const bgR = pixels[0];
+  const bgG = pixels[1];
+  const bgB = pixels[2];
+
+  const frontCanvas = document.createElement('canvas');
+  frontCanvas.width = width;
+  frontCanvas.height = height;
+  const frontCtx = frontCanvas.getContext('2d');
+
+  const depthCanvas = document.createElement('canvas');
+  depthCanvas.width = width;
+  depthCanvas.height = height;
+  const depthCtx = depthCanvas.getContext('2d');
+
+  if (!frontCtx || !depthCtx) return null;
+
+  const frontImg = frontCtx.createImageData(width, height);
+  const depthImg = depthCtx.createImageData(width, height);
+
+  for (let i = 0; i < pixels.length; i += 4) {
+    const r = pixels[i];
+    const g = pixels[i + 1];
+    const b = pixels[i + 2];
+    const a = pixels[i + 3];
+
+    const dist = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
+
+    let alpha = 255;
+    if (dist < 24) {
+      alpha = 0;
+    } else if (dist < 62) {
+      alpha = Math.round(((dist - 24) / 38) * 255);
+    }
+    alpha = Math.round((alpha * a) / 255);
+
+    const isCrimson = r > g + 35 && r > b + 35;
+
+    // Front face colors (keep crimson vivid; subtly lift pure black in dark mode for crisp edge legibility)
+    if (isDark) {
+      if (isCrimson) {
+        frontImg.data[i] = Math.min(255, Math.round(r * 1.35));
+        frontImg.data[i + 1] = Math.min(255, Math.round(g * 1.4));
+        frontImg.data[i + 2] = Math.min(255, Math.round(b * 1.4));
+      } else {
+        frontImg.data[i] = Math.min(255, r + 34);
+        frontImg.data[i + 1] = Math.min(255, g + 30);
+        frontImg.data[i + 2] = Math.min(255, b + 32);
+      }
+    } else {
+      frontImg.data[i] = r;
+      frontImg.data[i + 1] = g;
+      frontImg.data[i + 2] = b;
+    }
+    frontImg.data[i + 3] = alpha;
+
+    // Extrusion depth slices tinted in metallic crimson/graphite
+    if (isCrimson) {
+      depthImg.data[i] = 165;
+      depthImg.data[i + 1] = 24;
+      depthImg.data[i + 2] = 38;
+    } else {
+      depthImg.data[i] = isDark ? 68 : 42;
+      depthImg.data[i + 1] = isDark ? 36 : 36;
+      depthImg.data[i + 2] = isDark ? 40 : 38;
+    }
+    depthImg.data[i + 3] = alpha;
+  }
+
+  frontCtx.putImageData(frontImg, 0, 0);
+  depthCtx.putImageData(depthImg, 0, 0);
+
+  // Soft crimson rim glow silhouette canvas
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = width;
+  glowCanvas.height = height;
+  const glowCtx = glowCanvas.getContext('2d');
+  if (!glowCtx) return null;
+
+  glowCtx.save();
+  glowCtx.shadowColor = isDark ? 'rgba(255, 83, 91, 0.75)' : 'rgba(146, 19, 30, 0.35)';
+  glowCtx.shadowBlur = 28;
+  glowCtx.drawImage(frontCanvas, 0, 0);
+  glowCtx.restore();
+
+  const frontTexture = new THREE.CanvasTexture(frontCanvas);
+  frontTexture.colorSpace = THREE.SRGBColorSpace;
+  frontTexture.anisotropy = 4;
+
+  const depthTexture = new THREE.CanvasTexture(depthCanvas);
+  depthTexture.colorSpace = THREE.SRGBColorSpace;
+
+  const glowTexture = new THREE.CanvasTexture(glowCanvas);
+  glowTexture.colorSpace = THREE.SRGBColorSpace;
+
+  return {
+    frontTexture,
+    depthTexture,
+    glowTexture,
+    aspect: width / height,
+  };
 }
 
 export function HeroCanvas({ reducedMotion, isDark }: HeroCanvasProps) {
@@ -30,7 +148,11 @@ export function HeroCanvas({ reducedMotion, isDark }: HeroCanvasProps) {
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance',
+      });
     } catch {
       setWebglUnavailable(true);
       return;
@@ -41,7 +163,7 @@ export function HeroCanvas({ reducedMotion, isDark }: HeroCanvasProps) {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
-    camera.position.z = 24;
+    camera.position.z = 22;
 
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -60,89 +182,108 @@ export function HeroCanvas({ reducedMotion, isDark }: HeroCanvasProps) {
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
-    // Lighting (three-point crimson studio rig)
-    const ambientLight = new THREE.AmbientLight(0xffffff, isDark ? 0.6 : 0.85);
+    // Three-point crimson studio lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, isDark ? 0.95 : 1.05);
     scene.add(ambientLight);
 
-    const pointLightCrimson = new THREE.PointLight(0xe63946, 3.5, 45);
-    pointLightCrimson.position.set(8, 10, 12);
+    const pointLightCrimson = new THREE.PointLight(0xe63946, 3.2, 45);
+    pointLightCrimson.position.set(8, 10, 14);
     scene.add(pointLightCrimson);
 
     const rimLight = new THREE.PointLight(0x8b0d1a, 2.8, 35);
-    rimLight.position.set(-10, -8, 8);
+    rimLight.position.set(-10, -8, 10);
     scene.add(rimLight);
 
     const keyLight = new THREE.DirectionalLight(0xf5f2ed, 1.2);
-    keyLight.position.set(0, 15, 15);
+    keyLight.position.set(0, 14, 16);
     scene.add(keyLight);
 
-    // Procedural DIGIT 'D' monogram group
+    // Group holding the actual 3D extruded DS logo
     const emblemGroup = new THREE.Group();
     scene.add(emblemGroup);
 
-    const outerMaterial = new THREE.MeshPhongMaterial({
-      color: 0x8b0d1a,
-      emissive: 0x3d0007,
-      specular: 0xe63946,
-      shininess: 90,
-    });
+    const disposableGeoms: THREE.BufferGeometry[] = [];
+    const disposableMats: THREE.Material[] = [];
+    const disposableTextures: THREE.Texture[] = [];
 
-    const innerMaterial = new THREE.MeshPhongMaterial({
-      color: 0xe63946,
-      emissive: 0x660a14,
-      specular: 0xffffff,
-      shininess: 120,
-    });
+    let cancelled = false;
+    const logoImg = new Image();
+    logoImg.src = STUDIO_LOGO;
 
-    const coreMaterial = new THREE.MeshPhongMaterial({
-      color: 0xf5f2ed,
-      emissive: 0xe63946,
-      specular: 0xffffff,
-      shininess: 100,
-    });
+    logoImg.onload = () => {
+      if (cancelled) return;
+      const built = buildLogoTextures(logoImg, isDark);
+      if (!built) return;
 
-    const curve1 = new THREE.CatmullRomCurve3(
-      [
-        new THREE.Vector3(-3.5, -4.5, 0),
-        new THREE.Vector3(-3.5, 4.5, 0),
-        new THREE.Vector3(1.5, 4.5, 1.0),
-        new THREE.Vector3(4.8, 0, 0.5),
-        new THREE.Vector3(1.5, -4.5, -0.8),
-        new THREE.Vector3(-3.5, -4.5, 0),
-      ],
-      true
-    );
-    const geom1 = new THREE.TubeGeometry(curve1, 80, 0.55, 16, true);
-    const mesh1 = new THREE.Mesh(geom1, outerMaterial);
-    emblemGroup.add(mesh1);
+      const { frontTexture, depthTexture, glowTexture, aspect } = built;
+      disposableTextures.push(frontTexture, depthTexture, glowTexture);
 
-    const curve2 = new THREE.CatmullRomCurve3(
-      [
-        new THREE.Vector3(-1.8, -2.8, 0.4),
-        new THREE.Vector3(-1.8, 2.8, 0.4),
-        new THREE.Vector3(1.2, 2.8, -0.4),
-        new THREE.Vector3(2.8, 0, 0.2),
-        new THREE.Vector3(1.2, -2.8, 0.5),
-        new THREE.Vector3(-1.8, -2.8, 0.4),
-      ],
-      true
-    );
-    const geom2 = new THREE.TubeGeometry(curve2, 70, 0.38, 14, true);
-    const mesh2 = new THREE.Mesh(geom2, innerMaterial);
-    emblemGroup.add(mesh2);
+      const logoWidth = 14.5;
+      const logoHeight = logoWidth / aspect;
 
-    const coreGeom = new THREE.SphereGeometry(0.85, 32, 32);
-    const coreMesh = new THREE.Mesh(coreGeom, coreMaterial);
-    coreMesh.position.set(0.6, 0, 0);
-    emblemGroup.add(coreMesh);
+      const planeGeom = new THREE.PlaneGeometry(logoWidth, logoHeight);
+      disposableGeoms.push(planeGeom);
 
-    // Floating ambient polyhedral geometries
+      // Soft crimson rim glow backdrop layer
+      const glowMat = new THREE.MeshBasicMaterial({
+        map: glowTexture,
+        transparent: true,
+        opacity: isDark ? 0.85 : 0.45,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      disposableMats.push(glowMat);
+      const glowMesh = new THREE.Mesh(planeGeom, glowMat);
+      glowMesh.position.z = -0.62;
+      emblemGroup.add(glowMesh);
+
+      // Stacked 3D extrusion layers for true dimensional depth
+      const depthMat = new THREE.MeshStandardMaterial({
+        map: depthTexture,
+        transparent: true,
+        alphaTest: 0.15,
+        roughness: 0.35,
+        metalness: 0.65,
+        side: THREE.DoubleSide,
+      });
+      disposableMats.push(depthMat);
+
+      const sliceCount = 14;
+      const totalDepth = 0.56;
+      for (let s = 1; s <= sliceCount; s++) {
+        const sliceMesh = new THREE.Mesh(planeGeom, depthMat);
+        sliceMesh.position.z = -(s / sliceCount) * totalDepth;
+        emblemGroup.add(sliceMesh);
+      }
+
+      // Crisp front face of the actual DS logo
+      const frontMat = new THREE.MeshStandardMaterial({
+        map: frontTexture,
+        transparent: true,
+        alphaTest: 0.1,
+        roughness: 0.25,
+        metalness: 0.35,
+        side: THREE.DoubleSide,
+      });
+      disposableMats.push(frontMat);
+
+      const frontMesh = new THREE.Mesh(planeGeom, frontMat);
+      frontMesh.position.z = 0.02;
+      emblemGroup.add(frontMesh);
+
+      // Clean back face so full 3D rotation looks finished from behind
+      const backMesh = new THREE.Mesh(planeGeom, frontMat);
+      backMesh.position.z = -totalDepth - 0.02;
+      emblemGroup.add(backMesh);
+    };
+
+    // Floating ambient polyhedral geometries around the logo
     const floaters: FloaterItem[] = [];
     const floaterGeoms: THREE.BufferGeometry[] = [
-      new THREE.BoxGeometry(0.7, 0.7, 0.7),
-      new THREE.TorusGeometry(0.6, 0.18, 12, 24),
-      new THREE.ConeGeometry(0.5, 1.0, 16),
-      new THREE.SphereGeometry(0.45, 16, 16),
+      new THREE.BoxGeometry(0.65, 0.65, 0.65),
+      new THREE.TorusGeometry(0.55, 0.16, 12, 24),
+      new THREE.ConeGeometry(0.45, 0.9, 16),
+      new THREE.SphereGeometry(0.42, 16, 16),
     ];
 
     const floaterMat = new THREE.MeshPhongMaterial({
@@ -152,10 +293,10 @@ export function HeroCanvas({ reducedMotion, isDark }: HeroCanvasProps) {
       shininess: 80,
     });
 
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 20; i++) {
       const g = floaterGeoms[i % floaterGeoms.length];
       const mesh = new THREE.Mesh(g, floaterMat);
-      const zPos = -6 + Math.random() * 8;
+      const zPos = -7 + Math.random() * 8;
       const xPos = (Math.random() - 0.5) * 28;
       const yPos = (Math.random() - 0.5) * 16;
       mesh.position.set(xPos, yPos, zPos);
@@ -172,7 +313,6 @@ export function HeroCanvas({ reducedMotion, isDark }: HeroCanvasProps) {
     }
 
     let mouseX = 0;
-    let mouseY = 0;
     let targetRotX = 0;
     let targetRotY = 0;
 
@@ -183,9 +323,8 @@ export function HeroCanvas({ reducedMotion, isDark }: HeroCanvasProps) {
       const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       const y = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
       mouseX = x;
-      mouseY = y;
-      targetRotY = x * 0.45;
-      targetRotX = -y * 0.35;
+      targetRotY = x * 0.48;
+      targetRotX = -y * 0.3;
     };
     window.addEventListener('mousemove', onMouseMove, { passive: true });
 
@@ -206,12 +345,14 @@ export function HeroCanvas({ reducedMotion, isDark }: HeroCanvasProps) {
       rafId = requestAnimationFrame(animate);
       if (!reducedMotionRef.current) {
         const elapsedTime = clock.getElapsedTime();
-        emblemGroup.rotation.y += (targetRotY - emblemGroup.rotation.y) * 0.06;
-        emblemGroup.rotation.x += (targetRotX - emblemGroup.rotation.x) * 0.06;
-        emblemGroup.position.y = Math.sin(elapsedTime * 1.2) * 0.35;
+        const idleYaw = Math.sin(elapsedTime * 0.6) * 0.24;
+        const idlePitch = Math.cos(elapsedTime * 0.45) * 0.07;
 
-        mesh1.rotation.z = Math.sin(elapsedTime * 0.6) * 0.08;
-        mesh2.rotation.y = Math.cos(elapsedTime * 0.9) * 0.12;
+        emblemGroup.rotation.y += (targetRotY + idleYaw - emblemGroup.rotation.y) * 0.06;
+        emblemGroup.rotation.x += (targetRotX + idlePitch - emblemGroup.rotation.x) * 0.06;
+        emblemGroup.position.y = Math.sin(elapsedTime * 1.15) * 0.4;
+        const pulseScale = 1 + Math.sin(elapsedTime * 1.4) * 0.02;
+        emblemGroup.scale.set(pulseScale, pulseScale, 1);
 
         for (let i = 0; i < floaters.length; i++) {
           const f = floaters[i];
@@ -227,19 +368,17 @@ export function HeroCanvas({ reducedMotion, isDark }: HeroCanvasProps) {
     animate();
 
     return () => {
+      cancelled = true;
       cancelAnimationFrame(rafId);
       window.removeEventListener('mousemove', onMouseMove);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
 
-      geom1.dispose();
-      geom2.dispose();
-      coreGeom.dispose();
+      disposableGeoms.forEach((g) => g.dispose());
+      disposableMats.forEach((m) => m.dispose());
+      disposableTextures.forEach((t) => t.dispose());
       floaterGeoms.forEach((g) => g.dispose());
-      outerMaterial.dispose();
-      innerMaterial.dispose();
-      coreMaterial.dispose();
       floaterMat.dispose();
       renderer.dispose();
       if (renderer.domElement.parentElement === container) {
@@ -252,9 +391,13 @@ export function HeroCanvas({ reducedMotion, isDark }: HeroCanvasProps) {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-30"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-20"
       >
-        <div className="h-72 w-72 rounded-full border-4 border-[#92131e]/50 shadow-[0_0_90px_rgba(230,57,70,0.35)]" />
+        <img
+          src={STUDIO_LOGO}
+          alt=""
+          className="max-h-64 w-auto rounded-2xl object-contain"
+        />
       </div>
     );
   }
