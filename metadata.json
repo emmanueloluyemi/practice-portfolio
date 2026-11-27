@@ -1,0 +1,8 @@
+{
+  "name": "Digit Studio",
+  "description": "Independent creative and digital studio led by Emmanuel Oluyemi — branding, web engineering, AI video, and interactive WebGL experiences.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

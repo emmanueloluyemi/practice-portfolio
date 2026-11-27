@@ -1,0 +1,131 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-surface-lowest: var(--surface-lowest);
+  --color-surface-low: var(--surface-low);
+  --color-surface-base: var(--surface-base);
+  --color-surface-high: var(--surface-high);
+  --color-surface-highest: var(--surface-highest);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-primary-accent: var(--primary-accent);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-secondary-container: var(--secondary-container);
+  --color-secondary-fixed: var(--secondary-fixed);
+  --color-secondary-fixed-dim: var(--secondary-fixed-dim);
+  --color-on-secondary-fixed: var(--on-secondary-fixed);
+  --color-inverse-surface: var(--inverse-surface);
+  --color-inverse-on-surface: var(--inverse-on-surface);
+  --color-outline-variant: var(--outline-variant);
+}
+
+:root {
+  --surface-lowest: #f7f4f2;
+  --surface-low: #efebe8;
+  --surface-base: #ffffff;
+  --surface-high: #e6e1de;
+  --surface-highest: #dbd5d2;
+  --on-surface: #181515;
+  --on-surface-variant: #574948;
+  --primary-accent: #bb152c;
+  --primary-container: #ff535b;
+  --on-primary-container: #ffffff;
+  --secondary-container: #92131e;
+  --secondary-fixed: #ffdad7;
+  --secondary-fixed-dim: #ffb3af;
+  --on-secondary-fixed: #410005;
+  --inverse-surface: #1c1b1b;
+  --inverse-on-surface: #e5e2e1;
+  --outline-variant: #cbbab9;
+  --hero-stroke: #181515;
+}
+
+.dark {
+  --surface-lowest: #0e0e0e;
+  --surface-low: #1c1b1b;
+  --surface-base: #201f1f;
+  --surface-high: #2a2a2a;
+  --surface-highest: #353534;
+  --on-surface: #e5e2e1;
+  --on-surface-variant: #c8b6b5;
+  --primary-accent: #ffb3b1;
+  --primary-container: #ff535b;
+  --on-primary-container: #5b000e;
+  --secondary-container: #92131e;
+  --secondary-fixed: #ffdad7;
+  --secondary-fixed-dim: #ffb3af;
+  --on-secondary-fixed: #410005;
+  --inverse-surface: #e5e2e1;
+  --inverse-on-surface: #313030;
+  --outline-variant: #5b403f;
+  --hero-stroke: #e5e2e1;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--surface-lowest);
+    color: var(--on-surface);
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+  }
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marquee-reverse {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 32s linear infinite;
+}
+
+.animate-marquee-reverse {
+  animation: marquee-reverse 34s linear infinite;
+}
+
+.marquee-container:hover .animate-marquee,
+.marquee-container:hover .animate-marquee-reverse {
+  animation-play-state: paused;
+}
+
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+.reduced-motion .animate-marquee,
+.reduced-motion .animate-marquee-reverse {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-marquee-reverse {
+    animation: none !important;
+  }
+}
